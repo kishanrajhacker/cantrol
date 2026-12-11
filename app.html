@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Admin Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#0f1117;--card:#181b24;--line:#2a2f3d;--tx:#e8eaf0;--mut:#8b92a5;--ac:#7c6cff;--ok:#2ecc71;--bad:#ff5c6c}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f8;--card:#fff;--line:#dfe2ea;--tx:#1b1e28;--mut:#6b7285}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+input,select{background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input[type=color]{padding:2px;height:36px;cursor:pointer}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--tx)}
+.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;flex:1;min-width:140px}
+.uid{font-size:11px;color:var(--mut);cursor:pointer;word-break:break-all}
+#login{max-width:360px;margin:12vh auto;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+#login h2{margin:0 0 6px}
+#app{display:none;padding:16px;gap:16px;grid-template-columns:260px minmax(280px,1fr) 340px;align-items:start}
+@media (max-width:1000px){#app{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.addrow{display:flex;gap:6px;margin-bottom:10px}
+.addrow .btn{flex:1;padding:8px 4px}
+.item{display:flex;align-items:center;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer}
+.item.sel{border-color:var(--ac);background:rgba(124,108,255,.12)}
+.item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .tag{font-size:10px;text-transform:uppercase;color:var(--mut)}
+.item.off .nm{opacity:.45;text-decoration:line-through}
+.mini{background:transparent;border:1px solid var(--line);border-radius:6px;width:26px;height:26px;cursor:pointer;padding:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{color:var(--mut);padding:14px;text-align:center}
+/* phone preview */
+.phoneWrap{display:flex;justify-content:center;position:sticky;top:70px}
+.phone{width:288px;height:560px;border-radius:30px;border:6px solid #000;overflow:hidden;position:relative;background:radial-gradient(circle at 70% 18%,#3b2a63 0,#0b0b1f 45%,#05050f 100%)}
+.phone::before{content:"";position:absolute;inset:0;background:radial-gradient(1.2px 1.2px at 20% 30%,#fff8,transparent),radial-gradient(1.2px 1.2px at 60% 70%,#fff6,transparent),radial-gradient(1px 1px at 80% 40%,#fff7,transparent),radial-gradient(1px 1px at 35% 85%,#fff5,transparent)}
+.phone .bar{position:absolute;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.avatar{width:28px;height:28px;border-radius:50%;background:#7c6cff;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff}
+.phone .scroll{position:absolute;top:44px;bottom:48px;left:0;right:0;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:12px;z-index:1}
+.phone .nav{position:absolute;bottom:0;left:0;right:0;height:46px;background:#000a;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:#aab;z-index:2}
+.nav b{color:#fff}
+.pv{display:flex}
+.pv img,.pv .ph{display:block;max-width:100%;object-fit:cover}
+.ph{background:linear-gradient(135deg,#3a3f5c,#232640);color:#aab;display:grid;place-items:center;font-size:11px;text-align:center;padding:6px}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+.err{color:var(--bad);font-size:13px;margin-top:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f5a623;display:none}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h2>Admin Login</h2>
+  <div class="note" style="margin:0 0 10px">Firebase me bana hua admin email/password se login karo.</div>
+  <label>Email</label><input id="em" type="email" autocomplete="username">
+  <label>Password</label><input id="pw" type="password" autocomplete="current-password">
+  <div id="lerr" class="err"></div>
+  <button class="btn" style="width:100%;margin-top:14px" id="loginBtn">Login</button>
+</div>
+
+<header id="hdr" style="display:none">
+  <h1>Home Page Admin <span class="dot" id="dirty"></span></h1>
+  <span class="uid" id="uid" title="Click to copy UID"></span>
+  <button class="btn ghost" id="reload">Reload</button>
+  <button class="btn" id="save">Save to App</button>
+  <button class="btn ghost" id="out">Logout</button>
+</header>
+
+<div id="app">
+  <div class="panel">
+    <h3>Home items</h3>
+    <div class="addrow">
+      <button class="btn" data-add="banner">+ Banner</button>
+      <button class="btn" data-add="button">+ Button</button>
+      <button class="btn" data-add="poster">+ Poster</button>
+    </div>
+    <div id="list"></div>
+    <div class="note">Upar wala item app me upar dikhega. Arrows se order badlo.</div>
+  </div>
+
+  <div class="panel">
+    <h3>Settings</h3>
+    <div id="form"><div class="empty">Left se item chuno ya naya add karo.</div></div>
+  </div>
+
+  <div class="phoneWrap">
+    <div>
+      <div class="phone">
+        <div class="bar"><div class="avatar">K</div><span style="color:#fff8;font-size:10px">video background</span></div>
+        <div class="scroll" id="pv"></div>
+        <div class="nav"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
+      </div>
+      <div class="note" style="text-align:center">Live preview (approx.)</div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const firebaseConfig={
+  apiKey:"AIzaSyDazB0gpgOS3RKqURgWcG8QgL3qOpoFGdI",
+  authDomain:"apk-store-kishan-998c4.firebaseapp.com",
+  databaseURL:"https://apk-store-kishan-998c4-default-rtdb.firebaseio.com",
+  projectId:"apk-store-kishan-998c4",
+  storageBucket:"apk-store-kishan-998c4.firebasestorage.app",
+  messagingSenderId:"529479289404",
+  appId:"1:529479289404:web:ddc8f00f65fae56799d139"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.database();
+const $=s=>document.querySelector(s);
+let items=[], sel=null, dirty=false;
+
+function toast(m,ms=3000){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms)}
+function setDirty(v){dirty=v;$('#dirty').style.display=v?'inline-block':'none'}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+const defaults={
+  banner:{type:'banner',title:'New banner',visible:true,imageUrl:'',actionType:'none',actionValue:'',width:320,height:160,widthMode:'fill',cornerRadius:16},
+  poster:{type:'poster',title:'New poster',visible:true,imageUrl:'',actionType:'none',actionValue:'',width:320,height:300,widthMode:'fill',cornerRadius:20},
+  button:{type:'button',title:'New button',visible:true,actionType:'none',actionValue:'',width:200,height:52,widthMode:'dp',cornerRadius:14,
+    button:{text:'Get Started',textColor:'#FFFFFF',bgColor:'#6C5CE7',bgColor2:'#00CEC9',style:'3d',elevation:8,shadowColor:'#000000',fontSize:16,bold:true,alignment:'center'}}
+};
+const newId=()=>db.ref('home_config/items').push().key;
+
+/* ---------- login ---------- */
+$('#loginBtn').onclick=async()=>{
+  $('#lerr').textContent='';
+  try{await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value)}
+  catch(e){$('#lerr').textContent=e.code==='auth/operation-not-allowed'?'Firebase Console me Email/Password sign-in ON karo.':'Login fail: '+(e.code||e.message)}
+};
+$('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').click()});
+$('#out').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{
+  const on=!!u;
+  $('#login').style.display=on?'none':'block';
+  $('#hdr').style.display=on?'flex':'none';
+  $('#app').style.display=on?'grid':'none';
+  if(on){$('#uid').textContent='UID: '+u.uid;load()}
+});
+$('#uid').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(auth.currentUser.uid);toast('UID copied')};
+
+/* ---------- load / save ---------- */
+async function load(){
+  try{
+    const s=await db.ref('home_config/items').once('value');
+    const v=s.val()||{};
+    items=Object.entries(v).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0));
+    sel=items[0]?.id||null;setDirty(false);renderAll();
+  }catch(e){toast('Load error: '+e.message,6000)}
+}
+$('#reload').onclick=()=>{if(!dirty||confirm('Unsaved changes hat jayenge. Reload?'))load()};
+$('#save').onclick=async()=>{
+  const obj={};
+  items.forEach((it,i)=>{const {id,...rest}=it;obj[id]={...rest,position:i+1}});
+  try{
+    $('#save').disabled=true;
+    await db.ref('home_config').update({items:obj,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+    setDirty(false);toast('Saved. App me ab dikhega.');
+  }catch(e){
+    toast(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message)?'Permission denied: Database Rules me apna UID admin set karo.':'Save error: '+e.message,7000);
+  }finally{$('#save').disabled=false}
+};
+
+/* ---------- list ---------- */
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+  const it={id:newId(),...structuredClone(defaults[b.dataset.add])};
+  items.push(it);sel=it.id;setDirty(true);renderAll();
+});
+function move(i,d){const j=i+d;if(j<0||j>=items.length)return;[items[i],items[j]]=[items[j],items[i]];setDirty(true);renderAll()}
+function renderList(){
+  const L=$('#list');
+  if(!items.length){L.innerHTML='<div class="empty">Abhi kuch nahi. App ka home page khali (sirf video) dikhega.</div>';return}
+  L.innerHTML='';
+  items.forEach((it,i)=>{
+    const d=document.createElement('div');
+    d.className='item'+(it.id===sel?' sel':'')+(it.visible?'':' off');
+    d.innerHTML=`<div class="nm">${esc(it.title||'(no title)')}<div class="tag">${it.type}</div></div>`;
+    const mk=(t,f)=>{const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
+    d.append(mk('↑',()=>move(i,-1)),mk('↓',()=>move(i,1)),mk('✕',()=>{if(confirm('Delete this item?')){items.splice(i,1);if(sel===it.id)sel=items[0]?.id||null;setDirty(true);renderAll()}}));
+    d.onclick=()=>{sel=it.id;renderAll()};
+    L.append(d);
+  });
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- form ---------- */
+function field(label,path,kind,opts){
+  const it=items.find(x=>x.id===sel);
+  const get=p=>p.split('.').reduce((o,k)=>o&&o[k],it);
+  const v=get(path);
+  let el;
+  if(kind==='select')el=`<select data-p="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')el=`<input type="checkbox" data-p="${path}" ${v?'checked':''}>`;
+  else if(kind==='color')el=`<input type="color" data-p="${path}" value="${v||'#000000'}">`;
+  else if(kind==='number')el=`<input type="number" data-p="${path}" value="${v??''}" min="0" ${opts?`max="${opts}"`:''}>`;
+  else el=`<input type="text" data-p="${path}" value="${esc(v??'')}" ${opts?`list="${opts}"`:''}>`;
+  return `<div><label>${label}</label>${el}</div>`;
+}
+function renderForm(){
+  const F=$('#form'),it=items.find(x=>x.id===sel);
+  if(!it){F.innerHTML='<div class="empty">Left se item chuno ya naya add karo.</div>';return}
+  let h=`<datalist id="screens"><option>store</option><option>myapp</option><option>orders</option><option>profile</option><option>help</option></datalist>`;
+  h+=`<div class="row2">${field('Title (sirf admin ke liye naam)','title','text')}${field('Show in app','visible','check')}</div>`;
+  if(it.type==='button'){
+    h+=`<div class="row2">${field('Button text','button.text','text')}${field('Style (flat / 3d / glass / outline)','button.style','select',['flat','3d','glass','outline'])}</div>`;
+    h+=`<div class="row2">${field('Text colour','button.textColor','color')}${field('Shadow colour','button.shadowColor','color')}</div>`;
+    h+=`<div class="row2">${field('Colour 1','button.bgColor','color')}${field('Colour 2 (gradient)','button.bgColor2','color')}</div>`;
+    h+=`<div class="row2">${field('Width (dp)','width','number',400)}${field('Height (dp)','height','number',200)}</div>`;
+    h+=`<div class="row2">${field('Width mode','widthMode','select',['dp','fill'])}${field('Corner radius','cornerRadius','number',100)}</div>`;
+    h+=`<div class="row2">${field('3D depth / shadow','button.elevation','number',24)}${field('Font size','button.fontSize','number',40)}</div>`;
+    h+=`<div class="row2">${field('Bold text','button.bold','check')}${field('Alignment','button.alignment','select',['start','center','end'])}</div>`;
+  }else{
+    h+=field('Image URL (https://...)','imageUrl','text');
+    h+=`<div class="row2">${field('Width (dp)','width','number',600)}${field('Height (dp)','height','number',900)}</div>`;
+    h+=`<div class="row2">${field('Width mode','widthMode','select',['dp','fill'])}${field('Corner radius','cornerRadius','number',100)}</div>`;
+  }
+  h+=`<div class="row2">${field('Click action','actionType','select',['none','url','screen','apk'])}${field('Action value (link / screen)','actionValue','text','screens')}</div>`;
+  h+=`<div class="note">screen ke liye: store, myapp, orders, profile, help. apk ke liye: APK ka direct link.</div>`;
+  F.innerHTML=h;
+  F.querySelectorAll('[data-p]').forEach(inp=>{
+    const ev=(inp.type==='checkbox'||inp.tagName==='SELECT')?'change':'input';
+    inp.addEventListener(ev,()=>{
+      const path=inp.dataset.p.split('.');let o=it;
+      while(path.length>1)o=o[path.shift()];
+      let val=inp.type==='checkbox'?inp.checked:inp.type==='number'?Number(inp.value):inp.value;
+      o[path[0]]=val;setDirty(true);renderList();renderPreview();
+    });
+  });
+}
+
+/* ---------- preview ---------- */
+const S=288/360; // phone px per dp (approx)
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=1+p;return '#'+[r,g,b].map(c=>Math.max(0,Math.min(255,Math.round(c*f))).toString(16).padStart(2,'0')).join('')}
+function renderPreview(){
+  const P=$('#pv');P.innerHTML='';
+  items.filter(i=>i.visible).forEach(it=>{
+    const wrap=document.createElement('div');wrap.className='pv';
+    const w=it.widthMode==='fill'?'100%':Math.min(it.width*S,264)+'px';
+    const h=(it.height*S)+'px',r=(it.cornerRadius*S)+'px';
+    if(it.type==='button'){
+      const b=it.button;wrap.style.justifyContent={start:'flex-start',center:'center',end:'flex-end'}[b.alignment]||'center';
+      const el=document.createElement('div');
+      el.textContent=b.text;
+      Object.assign(el.style,{width:w,height:h,borderRadius:r,display:'grid',placeItems:'center',color:b.textColor,fontSize:(b.fontSize*S)+'px',fontWeight:b.bold?700:400,textAlign:'center'});
+      const grad=`linear-gradient(135deg,${b.bgColor},${b.bgColor2||b.bgColor})`;
+      const e=b.elevation*S;
+      if(b.style==='flat'){el.style.background=grad}
+      else if(b.style==='3d'){el.style.background=grad;el.style.boxShadow=`0 ${e}px 0 ${shade(b.bgColor,-.45)}, 0 ${e*1.6}px ${e*1.4}px ${b.shadowColor}99`;el.style.marginBottom=e+'px'}
+      else if(b.style==='glass'){el.style.background='rgba(255,255,255,.16)';el.style.border='1px solid rgba(255,255,255,.4)';el.style.backdropFilter='blur(8px)'}
+      else{el.style.border=`2px solid ${b.bgColor}`;el.style.background='transparent'}
+      wrap.append(el);
+    }else{
+      if(it.imageUrl){const im=document.createElement('img');im.src=it.imageUrl;Object.assign(im.style,{width:w,height:h,borderRadius:r});im.onerror=()=>{im.replaceWith(ph())};wrap.append(im)}
+      else wrap.append(ph());
+      function ph(){const d=document.createElement('div');d.className='ph';d.textContent='Image URL daalo';Object.assign(d.style,{width:w,height:h,borderRadius:r});return d}
+    }
+    P.append(wrap);
+  });
+}
+function renderAll(){renderList();renderForm();renderPreview()}
+</script>
+</body>
+</html>
