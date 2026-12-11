@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Home Admin Panel</title>
+<title>App Admin Panel</title>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
@@ -56,6 +56,32 @@ header h1{font-size:16px;margin:0;flex:1;min-width:140px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90vw}
 .err{color:var(--bad);font-size:13px;margin-top:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:#f5a623;display:none}
+
+#tabs{display:none;gap:6px;padding:10px 16px 0;flex-wrap:wrap}
+#tabs button{background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;color:var(--mut)}
+#tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+#cfg{display:none;padding:16px}
+.g2{display:grid;grid-template-columns:minmax(300px,1fr) 340px;gap:16px;align-items:start}
+.g3{display:grid;grid-template-columns:260px minmax(280px,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:1000px){.g2,.g3{grid-template-columns:1fr}}
+.chk{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--tx);font-size:14px}
+.sec{margin:16px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+.bgrow{display:grid;grid-template-columns:90px auto 1fr;gap:10px;align-items:center;margin-top:10px}
+.dim{position:absolute;inset:0;background:#000a;display:flex;z-index:3}
+.dim.dialog{align-items:center;justify-content:center;padding:14px}
+.dim.sheet{align-items:flex-end}
+.win{background:#181B2E;color:#fff;overflow:auto;max-height:100%;width:100%;padding:12px;font-size:12px}
+.dim.dialog .win{border-radius:18px;max-height:88%}
+.dim.sheet .win{border-radius:20px 20px 0 0;max-height:80%}
+.dim.full .win{border-radius:0;max-height:100%}
+.win h4{margin:0 0 8px;font-size:14px}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 4px}
+.mrow .tt{flex:1}.mrow small{display:block;opacity:.6;font-size:10px}
+.mhead{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:8px 4px 2px}
+.mdiv{height:1px;background:#fff2;margin:4px 0}
+.sw{width:30px;height:16px;border-radius:9px;background:#7c6cff;position:relative}
+.sw::after{content:"";position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:#555}.sw.off::after{right:auto;left:2px}
 </style>
 </head>
 <body>
@@ -70,12 +96,20 @@ header h1{font-size:16px;margin:0;flex:1;min-width:140px}
 </div>
 
 <header id="hdr" style="display:none">
-  <h1>Home Page Admin <span class="dot" id="dirty"></span></h1>
+  <h1>App Admin Panel <span class="dot" id="dirty"></span></h1>
   <span class="uid" id="uid" title="Click to copy UID"></span>
   <button class="btn ghost" id="reload">Reload</button>
   <button class="btn" id="save">Save to App</button>
   <button class="btn ghost" id="out">Logout</button>
 </header>
+
+<div id="tabs">
+  <button data-tab="home">Home page</button>
+  <button data-tab="theme">Theme &amp; Style</button>
+  <button data-tab="login">Login &amp; System</button>
+  <button data-tab="bg">Video Backgrounds</button>
+  <button data-tab="menu">Settings Menu</button>
+</div>
 
 <div id="app">
   <div class="panel">
@@ -105,6 +139,7 @@ header h1{font-size:16px;margin:0;flex:1;min-width:140px}
     </div>
   </div>
 </div>
+<div id="cfg"></div>
 <div id="toast"></div>
 
 <script>
@@ -146,18 +181,26 @@ auth.onAuthStateChanged(u=>{
   const on=!!u;
   $('#login').style.display=on?'none':'block';
   $('#hdr').style.display=on?'flex':'none';
-  $('#app').style.display=on?'grid':'none';
-  if(on){$('#uid').textContent='UID: '+u.uid;load()}
+  $('#tabs').style.display=on?'flex':'none';
+  if(!on){$('#app').style.display='none';$('#cfg').style.display='none'}
+  if(on){$('#uid').textContent='UID: '+u.uid;showTab(tab);load()}
 });
 $('#uid').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(auth.currentUser.uid);toast('UID copied')};
 
 /* ---------- load / save ---------- */
 async function load(){
   try{
-    const s=await db.ref('home_config/items').once('value');
+    const s=await db.ref('home_config').once('value');
     const v=s.val()||{};
-    items=Object.entries(v).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0));
-    sel=items[0]?.id||null;setDirty(false);renderAll();
+    items=Object.entries(v.items||{}).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0));
+    sel=items[0]?.id||null;
+    cfg={theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
+         backgrounds:merge(DEF.backgrounds,v.backgrounds),
+         menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader}:{})};
+    const mi=v.settings_menu&&v.settings_menu.items;
+    mitems=mi?Object.entries(mi).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0)):defaultMenu();
+    msel=mitems[0]?.id||null;
+    setDirty(false);renderAll();if(tab!=='home')renderCfg();
   }catch(e){toast('Load error: '+e.message,6000)}
 }
 $('#reload').onclick=()=>{if(!dirty||confirm('Unsaved changes hat jayenge. Reload?'))load()};
@@ -166,7 +209,12 @@ $('#save').onclick=async()=>{
   items.forEach((it,i)=>{const {id,...rest}=it;obj[id]={...rest,position:i+1}});
   try{
     $('#save').disabled=true;
-    await db.ref('home_config').update({items:obj,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+    const mobj={};
+    mitems.forEach((it,i)=>{const {id,...rest}=it;mobj[id]={...rest,position:i+1}});
+    const payload=JSON.parse(JSON.stringify({items:obj,theme:cfg.theme,system:cfg.system,login:cfg.login,backgrounds:cfg.backgrounds,
+      settings_menu:{...cfg.menu,items:mobj}}));
+    payload.updatedAt=firebase.database.ServerValue.TIMESTAMP;
+    await db.ref('home_config').update(payload);
     setDirty(false);toast('Saved. App me ab dikhega.');
   }catch(e){
     toast(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message)?'Permission denied: Database Rules me apna UID admin set karo.':'Save error: '+e.message,7000);
@@ -270,6 +318,199 @@ function renderPreview(){
   });
 }
 function renderAll(){renderList();renderForm();renderPreview()}
+
+/* =====================  APP CONFIG TABS  ===================== */
+const OPT={
+  mode:['system','light','dark'],font:['default','serif','mono','rounded'],bstyle:['flat','3d','glass','outline'],
+  bar:['solid','glass','floating'],vids:['kishan.mp4','kishan1.mp4','kishan2.mp4','kishan3.mp4'],
+  pres:['dialog','bottomsheet','fullscreen'],
+  types:['header','screen','link','button','toggle','info','divider','logout'],
+  acts:['none','url','screen','apk','whatsapp','call','email','share'],
+  icons:['','help','info','star','share','settings','notifications','language','palette','lock','person','phone','mail','chat','download','privacy','logout','whatsapp','telegram','youtube','instagram','bug','rate']
+};
+const EMO={help:'❓',info:'ℹ️',star:'⭐',share:'🔗',settings:'⚙️',notifications:'🔔',language:'🌐',palette:'🎨',lock:'🔒',person:'👤',phone:'📞',mail:'✉️',chat:'💬',download:'⬇️',privacy:'🛡️',logout:'🚪',whatsapp:'💬',telegram:'✈️',youtube:'▶️',instagram:'📷',bug:'🐞',rate:'👍'};
+const DEF={
+  theme:{mode:'dark',primaryColor:'#6C5CE7',secondaryColor:'#00CEC9',backgroundColor:'#0B0B1F',cardColor:'#181B2E',textColor:'#FFFFFF',cornerRadius:16,fontStyle:'default',buttonStyle:'3d',bottomBarStyle:'glass',bottomBarColor:'#000000'},
+  system:{maintenanceMode:false,maintenanceMessage:'App abhi maintenance me hai. Thodi der baad aayein.',minVersionCode:0,updateUrl:''},
+  login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Login karke aage badho',loginButtonText:'Login',googleButtonText:'Continue with Google',termsUrl:''},
+  backgrounds:{enabled:true,scrimPercent:35,screens:{store:{enabled:true,file:'kishan.mp4'},myapp:{enabled:true,file:'kishan1.mp4'},orders:{enabled:true,file:'kishan2.mp4'},help:{enabled:true,file:'kishan3.mp4'}}},
+  menu:{presentation:'dialog',title:'Settings',showProfileHeader:true}
+};
+let cfg=structuredClone(DEF), mitems=[], msel=null, tab='home';
+function merge(d,o){const out=structuredClone(d);if(o&&typeof o==='object')for(const k in o){const v=o[k];
+  if(v&&typeof v==='object'&&!Array.isArray(v)&&out[k]&&typeof out[k]==='object')out[k]=merge(out[k],v);else if(v!==undefined&&v!==null)out[k]=v}return out}
+function mkItem(p){return {id:newId(),type:'link',title:'',subtitle:'',icon:'',actionType:'none',actionValue:'',toggleKey:'',defaultOn:false,textColor:'',iconColor:'',visible:true,...p}}
+function defaultMenu(){return [
+  mkItem({type:'header',title:'General'}),
+  mkItem({type:'screen',title:'Help & Support',subtitle:'Madad aur sampark',icon:'help',actionType:'screen',actionValue:'help'}),
+  mkItem({type:'toggle',title:'Notifications',icon:'notifications',toggleKey:'notifications',defaultOn:true}),
+  mkItem({type:'info',title:'About app',subtitle:'Version 1.0',icon:'info'}),
+  mkItem({type:'divider'}),
+  mkItem({type:'logout',title:'Logout',icon:'logout'})]}
+
+document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(t){
+  tab=t;
+  $('#app').style.display=t==='home'?'grid':'none';
+  $('#cfg').style.display=t==='home'?'none':'block';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t!=='home')renderCfg();
+}
+
+/* generic bound field for cfg sections */
+function cf(label,sec,path,kind,opts){
+  const v=path.split('.').reduce((o,k)=>o&&o[k],cfg[sec]);
+  let el;
+  if(kind==='select')el=`<select data-s="${sec}" data-p="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')return `<label class="chk"><input type="checkbox" data-s="${sec}" data-p="${path}" ${v?'checked':''}> ${label}</label>`;
+  else if(kind==='color')el=`<input type="color" data-s="${sec}" data-p="${path}" value="${v||'#000000'}">`;
+  else if(kind==='number')el=`<input type="number" data-s="${sec}" data-p="${path}" value="${v??''}" ${opts?`min="${opts[0]}" max="${opts[1]}"`:''}>`;
+  else el=`<input type="text" data-s="${sec}" data-p="${path}" value="${esc(v??'')}">`;
+  return `<div><label>${label}</label>${el}</div>`;
+}
+function bindCfg(root){
+  root.querySelectorAll('[data-s]').forEach(inp=>{
+    const ev=(inp.type==='checkbox'||inp.tagName==='SELECT'||inp.type==='color')?'input':'input';
+    inp.addEventListener(ev,()=>{
+      const parts=inp.dataset.p.split('.');let o=cfg[inp.dataset.s];
+      while(parts.length>1)o=o[parts.shift()];
+      o[parts[0]]=inp.type==='checkbox'?inp.checked:inp.type==='number'?Number(inp.value):inp.value;
+      setDirty(true);previewCfg();
+    });
+  });
+}
+function previewCfg(){if(tab==='theme')themePreview();if(tab==='menu')menuPreview()}
+
+function renderCfg(){
+  const C=$('#cfg');
+  if(tab==='theme'){
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Theme &amp; Style</h3>
+      ${cf('App mode','theme','mode','select',OPT.mode)}
+      <div class="row2">${cf('Main colour','theme','primaryColor','color')}${cf('Second colour','theme','secondaryColor','color')}</div>
+      <div class="row2">${cf('Background','theme','backgroundColor','color')}${cf('Card colour','theme','cardColor','color')}</div>
+      <div class="row2">${cf('Text colour','theme','textColor','color')}${cf('Corner radius (dp)','theme','cornerRadius','number',[0,40])}</div>
+      <div class="row2">${cf('Font style','theme','fontStyle','select',OPT.font)}${cf('Button style','theme','buttonStyle','select',OPT.bstyle)}</div>
+      <div class="row2">${cf('Bottom bar style','theme','bottomBarStyle','select',OPT.bar)}${cf('Bottom bar colour','theme','bottomBarColor','color')}</div>
+      <div class="note">Ye poore app ke colours aur style badlega. Save dabane ke baad app dobara kholne par (ya refresh par) dikhega.</div>
+      </div><div class="panel"><h3>Preview</h3><div id="tp"></div></div></div>`;
+    bindCfg(C);themePreview();
+  }else if(tab==='login'){
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Login system</h3>
+      ${cf('Email / Password login ON','login','emailPassword','check')}
+      ${cf('Google login ON','login','google','check')}
+      ${cf('Naye users ko signup karne do','login','allowSignup','check')}
+      ${cf('Guest mode (bina login ke dekhna)','login','guestMode','check')}
+      <div class="row2">${cf('Welcome title','login','welcomeTitle','text')}${cf('Welcome subtitle','login','welcomeSubtitle','text')}</div>
+      <div class="row2">${cf('Login button text','login','loginButtonText','text')}${cf('Google button text','login','googleButtonText','text')}</div>
+      ${cf('Terms / Privacy link','login','termsUrl','text')}
+      <div class="sec">App control</div>
+      ${cf('Maintenance mode (app band, sirf message dikhe)','system','maintenanceMode','check')}
+      ${cf('Maintenance message','system','maintenanceMessage','text')}
+      <div class="row2">${cf('Minimum version code (isse purana app update maange)','system','minVersionCode','number',[0,100000])}${cf('Update / APK link','system','updateUrl','text')}</div>
+      </div><div class="panel"><h3>Dhyan rakho</h3>
+      <div class="note" style="margin-top:0">Agar Email aur Google dono band kar diye to koi login nahi kar payega. Kam se kam ek ON rakho (ya Guest mode ON).<br><br>Maintenance mode ON karte hi sab users ko message dikhega, admin ko bhi, isliye test ke baad OFF karna mat bhoolna.</div></div></div>`;
+    bindCfg(C);
+  }else if(tab==='bg'){
+    const rows=[['store','Store'],['myapp','My App'],['orders','Orders'],['help','Help']].map(([k,n])=>
+      `<div class="bgrow"><b>${n}</b><label class="chk" style="margin:0"><input type="checkbox" data-s="backgrounds" data-p="screens.${k}.enabled" ${cfg.backgrounds.screens[k].enabled?'checked':''}> ON</label>
+       <select data-s="backgrounds" data-p="screens.${k}.file">${OPT.vids.map(o=>`<option ${o==cfg.backgrounds.screens[k].file?'selected':''}>${o}</option>`).join('')}</select></div>`).join('');
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Video backgrounds (Home ke alawa)</h3>
+      ${cf('Video backgrounds ON','backgrounds','enabled','check')}
+      ${cf('Andhera / dim (0 se 80 %)','backgrounds','scrimPercent','number',[0,80])}
+      <div class="sec">Kaunsa page, kaunsi video</div>${rows}
+      </div><div class="panel"><h3>Video files kaha rakhni hain</h3>
+      <div class="note" style="margin-top:0">Videos app project ke <b>assets</b> folder me honi chahiye (<code>app/src/main/assets/</code>), naam bilkul: <b>kishan.mp4, kishan1.mp4, kishan2.mp4, kishan3.mp4</b>.<br><br>Chhota rakho: 720p, 10 se 20 second, bina awaaz, har ek 3 se 6 MB, warna APK bahut bhaari ho jayegi.<br><br>Home page ki video alag hai (home_bg.mp4), uska is panel se koi lena-dena nahi.</div></div></div>`;
+    bindCfg(C);
+  }else if(tab==='menu'){
+    C.innerHTML=`<div class="g3"><div class="panel"><h3>Menu items</h3>
+      <div class="addrow"><select id="mt">${OPT.types.map(t=>`<option>${t}</option>`).join('')}</select><button class="btn" id="madd" style="flex:0 0 70px">+ Add</button></div>
+      <div id="mlist"></div><div class="note">Upar wala item window me upar dikhega.</div></div>
+      <div class="panel"><h3>Settings window</h3>
+      <div class="row2">${cf('Window kaisa khule','menu','presentation','select',OPT.pres)}${cf('Window title','menu','title','text')}</div>
+      ${cf('Upar user ka naam + photo dikhao','menu','showProfileHeader','check')}
+      <div class="sec">Selected item</div><div id="mform"></div></div>
+      <div class="phoneWrap"><div><div class="phone" id="mphone"></div><div class="note" style="text-align:center">Live preview (approx.)</div></div></div></div>`;
+    bindCfg(C);
+    $('#madd').onclick=()=>{const it=mkItem({type:$('#mt').value,title:$('#mt').value==='divider'?'':'New '+$('#mt').value});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
+    renderMenu();
+  }
+}
+
+/* ---- theme preview ---- */
+function themePreview(){
+  const el=$('#tp');if(!el)return;const t=cfg.theme,r=t.cornerRadius+'px';
+  const ff={default:'system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,Consolas,monospace',rounded:'"Trebuchet MS",system-ui,sans-serif'}[t.fontStyle];
+  let btn=`background:linear-gradient(135deg,${t.primaryColor},${t.secondaryColor});color:#fff;`;
+  if(t.buttonStyle==='3d')btn+=`box-shadow:0 6px 0 ${shade(t.primaryColor,-.45)},0 12px 16px #0008;margin-bottom:6px;`;
+  if(t.buttonStyle==='glass')btn=`background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:${t.textColor};backdrop-filter:blur(8px);`;
+  if(t.buttonStyle==='outline')btn=`background:transparent;border:2px solid ${t.primaryColor};color:${t.primaryColor};`;
+  let bar=`background:${t.bottomBarColor};`;
+  if(t.bottomBarStyle==='glass')bar=`background:${t.bottomBarColor}88;backdrop-filter:blur(8px);`;
+  if(t.bottomBarStyle==='floating')bar=`background:${t.bottomBarColor};margin:0 14px 10px;border-radius:999px;`;
+  el.innerHTML=`<div style="background:${t.backgroundColor};color:${t.textColor};font-family:${ff};border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--line)">
+    <div style="font-weight:700;font-size:16px">Store</div>
+    <div style="background:${t.cardColor};border-radius:${r};padding:12px"><b>Premium App</b><div style="opacity:.65;font-size:12px;margin:4px 0 10px">Ye ek card ka example hai</div>
+      <div style="display:inline-block;padding:10px 20px;border-radius:${r};font-weight:600;${btn}">Download</div></div>
+    <div style="background:${t.cardColor};border-radius:${r};padding:12px;opacity:.9">Doosra card · <span style="color:${t.primaryColor}">link</span> · <span style="color:${t.secondaryColor}">accent</span></div>
+    <div style="${bar}border-radius:${t.bottomBarStyle==='floating'?'999px':'0'};display:flex;justify-content:space-around;padding:10px;font-size:11px;color:#fff"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
+  </div>`;
+}
+
+/* ---- settings menu editor ---- */
+function renderMenu(){menuList();menuForm();menuPreview()}
+function menuList(){
+  const L=$('#mlist');if(!L)return;
+  if(!mitems.length){L.innerHTML='<div class="empty">Koi item nahi. Settings window khali dikhegi.</div>';return}
+  L.innerHTML='';
+  mitems.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='item'+(it.id===msel?' sel':'')+(it.visible?'':' off');
+    d.innerHTML=`<div class="nm">${esc(it.title||'('+it.type+')')}<div class="tag">${it.type}</div></div>`;
+    const mk=(t,f)=>{const b=document.createElement('button');b.className='mini';b.textContent=t;b.onclick=e=>{e.stopPropagation();f()};return b};
+    const mv=(dd)=>{const j=i+dd;if(j<0||j>=mitems.length)return;[mitems[i],mitems[j]]=[mitems[j],mitems[i]];setDirty(true);renderMenu()};
+    d.append(mk('↑',()=>mv(-1)),mk('↓',()=>mv(1)),mk('✕',()=>{if(confirm('Delete this item?')){mitems.splice(i,1);if(msel===it.id)msel=mitems[0]?.id||null;setDirty(true);renderMenu()}}));
+    d.onclick=()=>{msel=it.id;renderMenu()};L.append(d);
+  });
+}
+function mf(label,path,kind,opts){
+  const it=mitems.find(x=>x.id===msel);const v=it[path];let el;
+  if(kind==='select')el=`<select data-m="${path}">${opts.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select>`;
+  else if(kind==='check')return `<label class="chk"><input type="checkbox" data-m="${path}" ${v?'checked':''}> ${label}</label>`;
+  else el=`<input type="text" data-m="${path}" value="${esc(v??'')}">`;
+  return `<div><label>${label}</label>${el}</div>`;
+}
+function menuForm(){
+  const F=$('#mform');if(!F)return;const it=mitems.find(x=>x.id===msel);
+  if(!it){F.innerHTML='<div class="empty">Left se item chuno ya add karo.</div>';return}
+  const t=it.type;let h=`<div class="row2">${mf('Type','type','select',OPT.types)}${mf('Show in app','visible','check')}</div>`;
+  if(t!=='divider')h+=mf('Title','title','text');
+  if(['screen','link','button','toggle','info'].includes(t))h+=mf('Subtitle (chhoti line)','subtitle','text');
+  if(!['header','divider'].includes(t))h+=mf('Icon','icon','select',OPT.icons);
+  if(['screen','link','button'].includes(t))h+=`<div class="row2">${mf('Click par kya ho','actionType','select',OPT.acts)}${mf('Value (link / screen / number / email)','actionValue','text')}</div>
+    <div class="note">screen: store, myapp, orders, profile, help · whatsapp/call: phone number · email: address · url/apk: link</div>`;
+  if(t==='toggle')h+=`<div class="row2">${mf('Toggle ka key (jaise notifications)','toggleKey','text')}${mf('Pehle se ON','defaultOn','check')}</div>`;
+  if(!['divider'].includes(t))h+=`<div class="row2">${mf('Text colour (#RRGGBB, khali = default)','textColor','text')}${mf('Icon colour (#RRGGBB)','iconColor','text')}</div>`;
+  F.innerHTML=h;
+  F.querySelectorAll('[data-m]').forEach(inp=>inp.addEventListener('input',()=>{
+    it[inp.dataset.m]=inp.type==='checkbox'?inp.checked:inp.value;setDirty(true);
+    if(inp.dataset.m==='type'){renderMenu()}else{menuList();menuPreview()}
+  }));
+}
+function menuPreview(){
+  const P=$('#mphone');if(!P)return;const m=cfg.menu,t=cfg.theme;
+  const cls=m.presentation==='dialog'?'dialog':m.presentation==='bottomsheet'?'sheet':'full';
+  let rows='';
+  mitems.filter(i=>i.visible).forEach(it=>{
+    const col=/^#[0-9a-f]{6}$/i.test(it.textColor)?`color:${it.textColor};`:'';
+    const ic=/^#[0-9a-f]{6}$/i.test(it.iconColor)?`color:${it.iconColor};`:'';
+    const icon=it.icon?`<span style="${ic}font-size:15px">${EMO[it.icon]||'•'}</span>`:'';
+    if(it.type==='header')rows+=`<div class="mhead" style="${col}">${esc(it.title)}</div>`;
+    else if(it.type==='divider')rows+='<div class="mdiv"></div>';
+    else rows+=`<div class="mrow" style="${col}">${icon}<div class="tt">${esc(it.title)}${it.subtitle?`<small>${esc(it.subtitle)}</small>`:''}</div>${it.type==='toggle'?`<div class="sw ${it.defaultOn?'':'off'}"></div>`:(['screen','link'].includes(it.type)?'<span style="opacity:.5">›</span>':'')}</div>`;
+  });
+  P.innerHTML=`<div class="bar"><div class="avatar">K</div></div><div class="nav"><b>Home</b><span>Store</span><span>My App</span><span>Orders</span></div>
+   <div class="dim ${cls}"><div class="win" style="background:${t.cardColor};color:${t.textColor}"><h4>${esc(m.title)}</h4>
+   ${m.showProfileHeader?'<div class="mrow"><div class="avatar" style="width:34px;height:34px">K</div><div class="tt">Kishan<small>user@email.com</small></div></div><div class="mdiv"></div>':''}${rows||'<div class="empty">Khali</div>'}</div></div>`;
+}
 </script>
 </body>
 </html>
