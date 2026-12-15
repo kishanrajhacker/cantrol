@@ -2,16 +2,19 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Admin Panel</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #fff; overflow-x: hidden; }
 
-  /* ===== GLOBAL VIDEO BACKGROUND ===== */
+  /* ===== GLOBAL VIDEO BACKGROUND — full screen, PC + phone ===== */
   #bgVideoWrap { position: fixed; inset: 0; z-index: -2; overflow: hidden;
                  background: linear-gradient(160deg, #2d4fd6, #8a3fe0 55%, #ff6fae); }
-  #bgVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #bgVideo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+             width: 100vw; height: 100vh; min-width: 100%; min-height: 100%;
+             object-fit: cover; object-position: center center; }
   #bgShade { position: absolute; inset: 0; background: rgba(10,15,40,.32); }
 
   header { background: rgba(255,255,255,.12); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -43,35 +46,127 @@
 
   .hint { font-size: 13px; color: rgba(255,255,255,.85); margin: 6px 0 0; line-height: 1.5; }
 
+  /* ============================================================
+     ===== 3D BUTTON — patli light + click pe colour burst =====
+     ============================================================ */
   button { font-family: inherit; cursor: pointer; }
   button.glass, a.glass {
-    position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 13px 24px; border: none; border-radius: 14px;
-    font-size: 16px; font-weight: 700; color: #fff; text-decoration: none;
-    background: rgba(255,255,255,.12);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 24px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.30);
-    overflow: hidden; z-index: 1; transition: transform .12s ease;
+    position: relative;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 24px;
+    border: 1.5px solid rgba(255,255,255,.75);
+    border-radius: 14px;
+    font-size: 16px; font-weight: 800; color: #fff; text-decoration: none;
+    text-shadow: 0 2px 4px rgba(0,0,0,.85);
+    background: linear-gradient(145deg, #3a3a3a, #1a1a1a);
+    box-shadow:
+      0 6px 0 #000,
+      0 9px 16px rgba(0,0,0,.6),
+      inset 0 2px 0 rgba(255,255,255,.30),
+      inset 0 -3px 0 rgba(0,0,0,.55);
+    overflow: hidden; z-index: 1;
+    transition: transform .08s ease, box-shadow .08s ease;
+    transform: translateY(0);
+    -webkit-tap-highlight-color: transparent;
   }
+  /* patli halki light — charo taraf thin glow */
   button.glass::before, a.glass::before {
-    content: ""; position: absolute; inset: -2px; border-radius: 16px; z-index: -1;
-    background: conic-gradient(from 0deg, #ff00c8, #00d4ff, #ffd400, #00ff88, #ff00c8);
-    animation: spinLight 3s linear infinite;
+    content: ""; position: absolute; inset: -3px; border-radius: 16px; z-index: -1;
+    background: conic-gradient(from 0deg, rgba(255,0,200,.55), rgba(0,212,255,.55), rgba(255,212,0,.55), rgba(0,255,136,.55), rgba(255,0,200,.55));
+    animation: spinLight 4s linear infinite;
+    filter: blur(1px);
+    opacity: .8;
   }
+  /* top glossy shine */
   button.glass::after, a.glass::after {
-    content: ""; position: absolute; inset: 0; border-radius: 14px; z-index: -1; background: rgba(255,255,255,.12);
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%;
+    border-radius: 12px 12px 50% 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.30), rgba(255,255,255,0));
+    pointer-events: none;
   }
-  button.glass:hover, a.glass:hover { transform: translateY(-2px); }
-  button.glass:active, a.glass:active { transform: translateY(2px); }
-  button.glass:disabled { opacity: .6; cursor: not-allowed; }
+  button.glass:hover, a.glass:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 0 #000,
+      0 13px 22px rgba(0,0,0,.7),
+      inset 0 2px 0 rgba(255,255,255,.40),
+      inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.glass:active, a.glass:active {
+    transform: translateY(4px);
+    box-shadow:
+      0 2px 0 #000,
+      0 4px 8px rgba(0,0,0,.6),
+      inset 0 1px 0 rgba(255,255,255,.20),
+      inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+  button.glass:disabled { opacity: .5; cursor: not-allowed; transform: translateY(0); }
   @keyframes spinLight { to { transform: rotate(360deg); } }
 
-  button.big, a.big { margin-top: 16px; width: 100%; padding: 14px; font-size: 17px; }
-  button.green.glass::after, a.green.glass::after { background: rgba(31,157,63,.55); }
-  button.blue.glass::after, a.blue.glass::after { background: rgba(45,79,214,.55); }
-  button.red.glass::after, a.red.glass::after { background: rgba(217,54,54,.55); }
-  button.orange.glass::after, a.orange.glass::after { background: rgba(240,138,0,.55); }
-  button.purple.glass::after, a.purple.glass::after { background: rgba(138,63,224,.55); }
+  /* click pe colour burst — button ke andar se bahar nikalti hui rang */
+  .burst {
+    position: absolute; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%, -50%) scale(0);
+    animation: burstOut .55s ease-out forwards;
+    z-index: 5;
+  }
+  @keyframes burstOut {
+    0%   { transform: translate(-50%, -50%) scale(0); opacity: .95; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+  }
+
+  button.big, a.big { margin-top: 16px; width: 100%; padding: 15px; font-size: 17px; }
+
+  /* color variants — 3D, halki light, khatarnak */
+  button.blue.glass, a.blue.glass {
+    background: linear-gradient(145deg, #4a6dff, #1a2f8a);
+    box-shadow: 0 6px 0 #0a1440, 0 9px 16px rgba(45,79,214,.6),
+                inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.blue.glass:active, a.blue.glass:active {
+    box-shadow: 0 2px 0 #0a1440, 0 4px 8px rgba(45,79,214,.5),
+                inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+
+  button.green.glass, a.green.glass {
+    background: linear-gradient(145deg, #2fd85c, #146b2b);
+    box-shadow: 0 6px 0 #0a3517, 0 9px 16px rgba(31,157,63,.6),
+                inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.green.glass:active, a.green.glass:active {
+    box-shadow: 0 2px 0 #0a3517, 0 4px 8px rgba(31,157,63,.5),
+                inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+
+  button.red.glass, a.red.glass {
+    background: linear-gradient(145deg, #ff4d4d, #8a0f0f);
+    box-shadow: 0 6px 0 #4a0606, 0 9px 16px rgba(217,54,54,.6),
+                inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.red.glass:active, a.red.glass:active {
+    box-shadow: 0 2px 0 #4a0606, 0 4px 8px rgba(217,54,54,.5),
+                inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+
+  button.orange.glass, a.orange.glass {
+    background: linear-gradient(145deg, #ffb347, #b36b00);
+    box-shadow: 0 6px 0 #5c3700, 0 9px 16px rgba(240,138,0,.6),
+                inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.orange.glass:active, a.orange.glass:active {
+    box-shadow: 0 2px 0 #5c3700, 0 4px 8px rgba(240,138,0,.5),
+                inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+
+  button.purple.glass, a.purple.glass {
+    background: linear-gradient(145deg, #b45cff, #5a1f8a);
+    box-shadow: 0 6px 0 #2e0f4a, 0 9px 16px rgba(138,63,224,.6),
+                inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  button.purple.glass:active, a.purple.glass:active {
+    box-shadow: 0 2px 0 #2e0f4a, 0 4px 8px rgba(138,63,224,.5),
+                inset 0 1px 0 rgba(255,255,255,.2), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
 
   .inline { display: flex; gap: 10px; align-items: stretch; }
   .inline input { flex: 1; }
@@ -96,42 +191,64 @@
   .qitem .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .qitem .row select { width: auto; padding: 8px 12px; }
 
-  .home-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  /* ===== 3D HOME TILES — patli light + burst ===== */
+  .home-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
   @media (min-width: 640px) { .home-grid { grid-template-columns: 1fr 1fr; } }
 
   .home-tile {
     position: relative; display: flex; align-items: center; gap: 16px;
-    padding: 18px 20px; border-radius: 18px; cursor: pointer; text-decoration: none;
-    background: rgba(255,255,255,.13);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255,255,255,.28);
-    box-shadow: 0 10px 26px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.25);
+    padding: 20px 22px; border-radius: 18px; cursor: pointer; text-decoration: none;
+    background: linear-gradient(145deg, #3a3a3a, #1a1a1a);
+    border: 1.5px solid rgba(255,255,255,.75);
     color: #fff; overflow: hidden; z-index: 1;
-    transition: transform .15s ease, box-shadow .15s ease;
+    box-shadow:
+      0 7px 0 #000,
+      0 10px 20px rgba(0,0,0,.6),
+      inset 0 2px 0 rgba(255,255,255,.30),
+      inset 0 -3px 0 rgba(0,0,0,.55);
+    transition: transform .08s ease, box-shadow .08s ease;
+    -webkit-tap-highlight-color: transparent;
   }
   .home-tile::before {
-    content: ""; position: absolute; inset: -2px; border-radius: 20px; z-index: -1;
-    background: conic-gradient(from 0deg, #ff00c8, #00d4ff, #ffd400, #00ff88, #ff00c8);
-    opacity: 0; transition: opacity .25s ease;
-    animation: spinLight 3s linear infinite;
+    content: ""; position: absolute; inset: -3px; border-radius: 20px; z-index: -1;
+    background: conic-gradient(from 0deg, rgba(255,0,200,.55), rgba(0,212,255,.55), rgba(255,212,0,.55), rgba(0,255,136,.55), rgba(255,0,200,.55));
+    animation: spinLight 4s linear infinite;
+    filter: blur(1px);
+    opacity: .8;
   }
-  .home-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 34px rgba(0,0,0,.35); }
-  .home-tile:hover::before { opacity: 1; }
   .home-tile::after {
-    content: ""; position: absolute; inset: 0; border-radius: 18px; z-index: -1;
-    background: rgba(20,25,50,.55);
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 45%;
+    border-radius: 16px 16px 50% 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0));
+    pointer-events: none;
   }
+  .home-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 0 #000, 0 14px 26px rgba(0,0,0,.7),
+                inset 0 2px 0 rgba(255,255,255,.40), inset 0 -3px 0 rgba(0,0,0,.55);
+  }
+  .home-tile:active {
+    transform: translateY(4px);
+    box-shadow: 0 3px 0 #000, 0 5px 10px rgba(0,0,0,.6),
+                inset 0 1px 0 rgba(255,255,255,.20), inset 0 -2px 0 rgba(0,0,0,.55);
+  }
+  .home-tile.blue { background: linear-gradient(145deg, #4a6dff, #1a2f8a); }
+  .home-tile.green { background: linear-gradient(145deg, #2fd85c, #146b2b); }
+  .home-tile.orange { background: linear-gradient(145deg, #ffb347, #b36b00); }
+  .home-tile.purple { background: linear-gradient(145deg, #b45cff, #5a1f8a); }
+
   .home-tile .tile-icon {
-    width: 54px; height: 54px; border-radius: 14px; flex: none;
+    width: 56px; height: 56px; border-radius: 14px; flex: none;
     display: flex; align-items: center; justify-content: center;
-    font-size: 26px; background: rgba(255,255,255,.20);
-    border: 1px solid rgba(255,255,255,.30);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+    font-size: 28px; background: rgba(255,255,255,.20);
+    border: 1.5px solid rgba(255,255,255,.55);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.4), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 6px rgba(0,0,0,.4);
+    text-shadow: 0 2px 4px rgba(0,0,0,.6);
   }
-  .home-tile .tile-body { flex: 1; min-width: 0; }
-  .home-tile .tile-title { font-size: 17px; font-weight: 800; text-shadow: 0 2px 5px rgba(0,0,0,.5); }
-  .home-tile .tile-desc { font-size: 13px; color: rgba(255,255,255,.85); margin-top: 3px; line-height: 1.4; }
-  .home-tile .tile-arrow { font-size: 20px; opacity: .8; flex: none; }
+  .home-tile .tile-body { flex: 1; min-width: 0; position: relative; z-index: 2; }
+  .home-tile .tile-title { font-size: 18px; font-weight: 900; text-shadow: 0 2px 5px rgba(0,0,0,.85); }
+  .home-tile .tile-desc { font-size: 13px; color: rgba(255,255,255,.92); margin-top: 3px; line-height: 1.4; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+  .home-tile .tile-arrow { font-size: 22px; opacity: .9; flex: none; position: relative; z-index: 2; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
 
   #manage { display: flex; flex-direction: column; gap: 18px; }
   .chapter { border: 1px solid rgba(255,255,255,.30); background: rgba(255,255,255,.10);
@@ -214,11 +331,15 @@
   .back-link {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 10px 16px; border-radius: 12px; margin-bottom: 14px;
-    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25);
-    color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer;
-    transition: all .15s ease;
+    background: linear-gradient(145deg, #3a3a3a, #1a1a1a);
+    border: 1.5px solid rgba(255,255,255,.75);
+    color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; cursor: pointer;
+    box-shadow: 0 5px 0 #000, 0 8px 14px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.30), inset 0 -3px 0 rgba(0,0,0,.55);
+    transition: transform .08s ease, box-shadow .08s ease;
+    -webkit-tap-highlight-color: transparent;
   }
-  .back-link:hover { background: rgba(255,255,255,.20); transform: translateX(-3px); }
+  .back-link:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #000, 0 12px 20px rgba(0,0,0,.7), inset 0 2px 0 rgba(255,255,255,.40), inset 0 -3px 0 rgba(0,0,0,.55); }
+  .back-link:active { transform: translateY(3px); box-shadow: 0 2px 0 #000, 0 4px 8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.20), inset 0 -2px 0 rgba(0,0,0,.55); }
 
   footer { text-align: center; padding: 20px; font-size: 13px; position: relative; z-index: 2;
            color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
@@ -236,7 +357,6 @@
 </head>
 <body>
 
-<!-- ===== GLOBAL VIDEO BACKGROUND ===== -->
 <div id="bgVideoWrap">
   <video id="bgVideo" autoplay muted loop playsinline preload="auto" src="video1.mp4"></video>
   <div id="bgShade"></div>
@@ -246,7 +366,7 @@
 <main>
   <div id="view">Loading…</div>
 </main>
-<footer><a href="index.html">← Quiz पेज पर जाएँ</a></footer>
+<footer><a href="https://kishanrajhacker.github.io/test/">← Quiz पेज पर जाएँ</a></footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -314,6 +434,36 @@ function show(msgEl, text, ok) {
 }
 function go(hash) { location.hash = hash; }
 
+/* ---------- Click pe colour burst effect ---------- */
+const BURST_COLORS = ["#ff00c8", "#00d4ff", "#ffd400", "#00ff88", "#ff6fae", "#b45cff"];
+function attachBurst(btn) {
+  btn.addEventListener("pointerdown", (e) => {
+    const rect = btn.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const size = Math.max(rect.width, rect.height) * 2.2;
+    const b = document.createElement("span");
+    b.className = "burst";
+    const color = BURST_COLORS[Math.floor(Math.random() * BURST_COLORS.length)];
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    b.style.width = size + "px";
+    b.style.height = size + "px";
+    b.style.background = "radial-gradient(circle, " + color + " 0%, " + color + "88 40%, transparent 70%)";
+    btn.appendChild(b);
+    setTimeout(() => b.remove(), 600);
+  });
+}
+/* sabhi current + future buttons pe burst lagao */
+function attachBurstToAll(root) {
+  (root || document).querySelectorAll("button.glass, a.glass, .home-tile, .back-link").forEach((b) => {
+    if (!b.dataset.burst) {
+      b.dataset.burst = "1";
+      attachBurst(b);
+    }
+  });
+}
+
 /* =====================================================
    ROUTER — 5 pages, har page pe alag video
    ===================================================== */
@@ -334,6 +484,9 @@ function route() {
   else if (page === "manage") { pageTitle.textContent = "🗂️ Manage"; setBgVideo("video4.mp4"); renderManagePage(); }
   else if (page === "questions") { pageTitle.textContent = "❓ Questions"; setBgVideo("video5.mp4"); renderQuestionsPage(param); }
   else { go("#/home"); }
+
+  // naye buttons pe burst lagao
+  setTimeout(() => attachBurstToAll(viewEl), 0);
 }
 window.addEventListener("hashchange", () => { window.scrollTo(0, 0); route(); });
 
@@ -665,6 +818,8 @@ function renderUploadPage() {
       item.appendChild(row);
       listEl.appendChild(item);
     });
+    // naye buttons pe burst lagao
+    attachBurstToAll(previewBox);
   }
 }
 
@@ -829,6 +984,7 @@ function renderManagePage() {
 
     manageEl.appendChild(wrap);
   });
+  attachBurstToAll(manageEl);
 }
 
 /* =====================================================
@@ -890,6 +1046,7 @@ function renderQuestionsPage(testId) {
     qCard.appendChild(row);
   });
   viewEl.appendChild(qCard);
+  attachBurstToAll(qCard);
 }
 
 /* =====================================================
@@ -905,6 +1062,7 @@ onValue(qsRef, (s) => { qs = s.val() || {}; route(); }, errHandler);
 
 if (!location.hash) location.hash = "#/home";
 route();
+attachBurstToAll(document);
 </script>
 </body>
 </html>
