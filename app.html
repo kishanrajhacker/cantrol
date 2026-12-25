@@ -2892,7 +2892,7 @@ async function load(){
     sel=items[0]?.id||null;
     cfg={theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
          backgrounds:merge(DEF.backgrounds,v.backgrounds),
-         menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader}:{})};
+         menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader,window:v.settings_menu.window}:{})};
     cfg.bans=(v.bans&&typeof v.bans==='object')?v.bans:{};
     const mi=v.settings_menu&&v.settings_menu.items;
     const toList=o=>Object.entries(o).map(([id,x])=>({id,...x})).sort((a,b)=>(a.position||0)-(b.position||0));
@@ -3064,7 +3064,11 @@ const DEF={
   system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,minVersionMessage:'Please update the app to continue.',updateUrl:''},
   login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Sign in to continue',loginButtonText:'Sign in',googleButtonText:'Continue with Google',termsUrl:''},
   backgrounds:{enabled:true,scrimPercent:35,homeEnabled:true,homeUrl:'',screens:{store:{enabled:true,file:'kishan.mp4',url:''},myapp:{enabled:true,file:'kishan1.mp4',url:''},orders:{enabled:true,file:'kishan2.mp4',url:''},help:{enabled:true,file:'kishan3.mp4',url:''}}},
-  menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true},
+  menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true,
+    window:{bgColor:'',cardColor:'',accentColor:'',textColor:'',cornerRadius:16,cardStyle:'solid',logoutText:'Logout',
+      sections:{profile:{enabled:true,title:'Profile',order:1},appearance:{enabled:true,title:'Appearance',order:2},downloads:{enabled:true,title:'Downloads',order:3},
+        security:{enabled:true,title:'Security',order:4},help:{enabled:true,title:'Help & Support',order:5},more:{enabled:true,title:'More',order:6},about:{enabled:true,title:'About',order:7}},
+      rows:{language:true,theme:true,fontSize:true,wifiOnly:true,deleteApk:true,clearDownloads:true,appLock:true,checkUpdates:true,privacy:true}}},
   helpMenu:{title:'Help & Support'},
   payment:{enabled:true,upiId:UPI_ID,payeeName:STORE_NAME,mode:'generate',qrImageData:'',instructions:'Pay using UPI, then enter the UTR number and upload a screenshot.',requireScreenshot:true,upiButton:true},
   security:{adminPasswordHash:''},
@@ -3187,6 +3191,18 @@ function renderCfg(){
       <div class="panel"><h3>${curList==='help'?'Help & Support page':'Settings window'}</h3>
       ${curList==='help'?cf('Page title','helpMenu','title','text'):`<div class="row2">${cf('Window kaisa khule','menu','presentation','select',OPT.pres)}${cf('Window title','menu','title','text')}</div>
       ${cf('Upar user ka naam + photo dikhao','menu','showProfileHeader','check')}<div class="note">sidedrawer = profile dabate hi side se window nikalti hai. Language, Theme, Help aur Logout app me pehle se fixed hain, aap sirf extra items add karo.</div>`}
+      ${curList==='help'?'':`<div class="sec">Settings window ka design (khali rang = app ki theme)</div>
+      <div class="row2">${cf('Window background','menu','window.bgColor','color')}${cf('Card colour','menu','window.cardColor','color')}</div>
+      <div class="row2">${cf('Accent (switch, button)','menu','window.accentColor','color')}${cf('Text colour','menu','window.textColor','color')}</div>
+      <div class="row2">${cf('Card style','menu','window.cardStyle','select',['solid','glass','outline'])}${cf('Corner radius (dp)','menu','window.cornerRadius','number',[0,40])}</div>
+      ${cf('Logout button ka text','menu','window.logoutText','text')}
+      <div class="sec">Sections (ON/OFF, naam, number = kaun pehle)</div>
+      ${[['profile','Profile card'],['appearance','Appearance'],['downloads','Downloads'],['security','Security'],['help','Help & Support'],['more','More (aapke extra items)'],['about','About']].map(([k,n])=>
+        `<div class="bgrow" style="grid-template-columns:1fr 1fr 70px"><label class="chk" style="margin:0"><input type="checkbox" data-s="menu" data-p="window.sections.${k}.enabled" ${cfg.menu.window.sections[k].enabled?'checked':''}> ${n}</label>
+         <input type="text" data-s="menu" data-p="window.sections.${k}.title" value="${esc(cfg.menu.window.sections[k].title||'')}">
+         <input type="number" data-s="menu" data-p="window.sections.${k}.order" min="1" max="20" value="${cfg.menu.window.sections[k].order||1}"></div>`).join('')}
+      <div class="sec">Andar ki rows (ON/OFF)</div>
+      ${[['language','Language'],['theme','Theme'],['fontSize','Font size'],['wifiOnly','Sirf Wi-Fi par download'],['deleteApk','Install ke baad APK delete'],['clearDownloads','Downloads clear'],['appLock','Fingerprint lock'],['checkUpdates','Check for updates'],['privacy','Privacy']].map(([k,n])=>cf(n,'menu','window.rows.'+k,'check')).join('')}`}
       <div class="sec">Selected item</div><div id="mform"></div></div>
       <div class="phoneWrap"><div><div class="phone" id="mphone"></div><div class="note" style="text-align:center">Live preview (approx.)</div></div></div></div>`;
     bindCfg(C);
