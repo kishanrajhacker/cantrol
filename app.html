@@ -836,6 +836,7 @@ body.reduced-motion * { animation-duration: 0.01ms !important; transition-durati
     <a class="tab" data-tab="pay" href="#/pay" role="tab">Payment / QR</a>
     <a class="tab" data-tab="update" href="#/update" role="tab">App Update</a>
     <a class="tab" data-tab="users" href="#/users" role="tab">Users / Ban</a>
+    <a class="tab" data-tab="feedback" href="#/feedback" role="tab">Feedback</a>
   </nav>
   <main id="view"></main>
 </div>
@@ -1379,7 +1380,7 @@ function beep() {
 }
 
 // ================= Router =================
-const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update", "users"];
+const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update", "users", "feedback"];
 let currentRoute = "";
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -2856,7 +2857,7 @@ console.log("HISSA 3 loaded OK — app ready");
 
 // ================= HISSA 4: App Control (Home, Theme, Login, Videos, Menus, Payment, Update) =================
 // Sab data home_config/* aur payment_config me jata hai. Login upar wala Google admin login hi hai.
-const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update", "users"];
+const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update", "users", "feedback"];
 const CFG = (function (outerToast) {
   const toast = (m, ms) => outerToast(m, "info", ms || 3200);
   const $ = (s) => document.querySelector(s);
@@ -2890,7 +2891,7 @@ async function load(){
     const v=s.val()||{};
     items=Object.entries(v.items||{}).map(([id,o])=>({id,...o})).sort((a,b)=>(a.position||0)-(b.position||0));
     sel=items[0]?.id||null;
-    cfg={theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
+    cfg={splash:merge(DEF.splash,v.splash),theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
          backgrounds:merge(DEF.backgrounds,v.backgrounds),
          menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader,window:v.settings_menu.window}:{})};
     cfg.bans=(v.bans&&typeof v.bans==='object')?v.bans:{};
@@ -2937,7 +2938,7 @@ onId('#save',async()=>{
     const mk=l=>{const o={};l.forEach((it,i)=>{const {id,...rest}=it;o[id]={...rest,position:i+1}});return o};
     const mobj=mk(lists.settings),hobj=mk(lists.help);
     const payload=JSON.parse(JSON.stringify({items:obj,theme:cfg.theme,system:cfg.system,login:cfg.login,backgrounds:cfg.backgrounds,
-      settings_menu:{...cfg.menu,items:mobj},help_menu:{title:cfg.helpMenu.title,items:hobj},update:cfg.update}));
+      splash:cfg.splash,settings_menu:{...cfg.menu,items:mobj},help_menu:{title:cfg.helpMenu.title,items:hobj},update:cfg.update}));
     if(cfg.security&&cfg.security.adminPasswordHash)payload.security={adminPasswordHash:cfg.security.adminPasswordHash};
     payload.updatedAt=firebase.database.ServerValue.TIMESTAMP;
     await fdb.ref('home_config').update(payload);
@@ -3061,14 +3062,16 @@ const OPT={
 const EMO={help:'❓',info:'ℹ️',star:'⭐',share:'🔗',settings:'⚙️',notifications:'🔔',language:'🌐',palette:'🎨',lock:'🔒',person:'👤',phone:'📞',mail:'✉️',chat:'💬',download:'⬇️',privacy:'🛡️',logout:'🚪',whatsapp:'💬',telegram:'✈️',youtube:'▶️',instagram:'📷',bug:'🐞',rate:'👍',admin:'🔐'};
 const DEF={
   theme:{defaultTheme:'dark',allowUserTheme:true,defaultLanguage:'en',allowUserLanguage:true,primaryColor:'#6C5CE7',secondaryColor:'#00CEC9',backgroundColor:'#0B0B1F',cardColor:'#181B2E',textColor:'#FFFFFF',cornerRadius:16,fontStyle:'default',buttonStyle:'3d',bottomBarStyle:'glass',bottomBarColor:'#000000'},
+  splash:{enabled:true,style:'orbit3d',durationMs:2800,bgColor:'#000000',glowColor:'#2D9CFF',appName:'',showAppName:false},
   system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,minVersionMessage:'Please update the app to continue.',updateUrl:''},
   login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Sign in to continue',loginButtonText:'Sign in',googleButtonText:'Continue with Google',termsUrl:''},
   backgrounds:{enabled:true,scrimPercent:35,homeEnabled:true,homeUrl:'',screens:{store:{enabled:true,file:'kishan.mp4',url:''},myapp:{enabled:true,file:'kishan1.mp4',url:''},orders:{enabled:true,file:'kishan2.mp4',url:''},help:{enabled:true,file:'kishan3.mp4',url:''}}},
   menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true,
     window:{bgColor:'',cardColor:'',accentColor:'',textColor:'',cornerRadius:16,cardStyle:'solid',logoutText:'Logout',
       sections:{profile:{enabled:true,title:'Profile',order:1},appearance:{enabled:true,title:'Appearance',order:2},downloads:{enabled:true,title:'Downloads',order:3},
-        security:{enabled:true,title:'Security',order:4},help:{enabled:true,title:'Help & Support',order:5},more:{enabled:true,title:'More',order:6},about:{enabled:true,title:'About',order:7}},
-      rows:{language:true,theme:true,fontSize:true,wifiOnly:true,deleteApk:true,clearDownloads:true,appLock:true,checkUpdates:true,privacy:true}}},
+        security:{enabled:true,title:'Security',order:4},general:{enabled:true,title:'General',order:5},help:{enabled:true,title:'Help & Support',order:6},more:{enabled:true,title:'More',order:7},about:{enabled:true,title:'About',order:8}},
+      notice:{enabled:false,text:'',linkUrl:'',bgColor:'#1E3A8A',textColor:'#FFFFFF'},
+      rows:{language:true,theme:true,fontSize:true,wifiOnly:true,deleteApk:true,clearDownloads:true,appLock:true,notifications:true,dataSaver:true,feedback:true,checkUpdates:true,privacy:true}}},
   helpMenu:{title:'Help & Support'},
   payment:{enabled:true,upiId:UPI_ID,payeeName:STORE_NAME,mode:'generate',qrImageData:'',instructions:'Pay using UPI, then enter the UTR number and upload a screenshot.',requireScreenshot:true,upiButton:true},
   security:{adminPasswordHash:''},
@@ -3163,6 +3166,12 @@ function renderCfg(){
       ${cf('Maintenance message','system','maintenanceMessage','text')}
       <div class="row2">${cf('Kill switch: is se chhota version code band (0 = band nahi)','system','minVersionCode','number',[0,2000000000])}${cf('Update / APK link','system','updateUrl','text')}</div>
       ${cf('Kill switch ka message (purane version walon ko dikhega)','system','minVersionMessage','text')}
+      <div class="sec">App khulte waqt (Splash)</div>
+      ${cf('Splash dikhao (OFF = seedha app khule)','splash','enabled','check')}
+      <div class="row2">${cf('Animation','splash','style','select',['orbit3d','spin3d','zoom','none'])}${cf('Kitni der (milli-second, 1500 se 5000)','splash','durationMs','number',[1500,5000])}</div>
+      <div class="row2">${cf('Background rang','splash','bgColor','color')}${cf('Glow rang','splash','glowColor','color')}</div>
+      ${cf('App ka naam logo ke neeche dikhao','splash','showAppName','check')}
+      ${cf('Naam (khali = app ka naam)','splash','appName','text')}
       </div><div class="panel"><h3>Dhyan rakho</h3>
       <div class="note" style="margin-top:0">Agar Email aur Google dono band kar diye to koi login nahi kar payega. Kam se kam ek ON rakho (ya Guest mode ON).<br><br><b>Kill switch:</b> maan lo abhi ka version code 29961142 hai. Purane version band karne ke liye yaha 29961142 likho, to usse chhote versions khulenge hi nahi, bas "update karo" ka message aur link dikhega. Galat bada number mat daalna, nahi to sabka app band ho jayega.<br><br>Maintenance mode ON karte hi sab users ko message dikhega, admin ko bhi, isliye test ke baad OFF karna mat bhoolna.</div></div></div>`;
     bindCfg(C);
@@ -3196,13 +3205,18 @@ function renderCfg(){
       <div class="row2">${cf('Accent (switch, button)','menu','window.accentColor','color')}${cf('Text colour','menu','window.textColor','color')}</div>
       <div class="row2">${cf('Card style','menu','window.cardStyle','select',['solid','glass','outline'])}${cf('Corner radius (dp)','menu','window.cornerRadius','number',[0,40])}</div>
       ${cf('Logout button ka text','menu','window.logoutText','text')}
+      <div class="sec">Settings ke upar notice banner</div>
+      ${cf('Notice dikhao','menu','window.notice.enabled','check')}
+      ${cf('Notice ka text (jaise: Naya update aaya!)','menu','window.notice.text','text')}
+      ${cf('Dabane par kholo (https link, optional)','menu','window.notice.linkUrl','text')}
+      <div class="row2">${cf('Banner rang','menu','window.notice.bgColor','color')}${cf('Text rang','menu','window.notice.textColor','color')}</div>
       <div class="sec">Sections (ON/OFF, naam, number = kaun pehle)</div>
-      ${[['profile','Profile card'],['appearance','Appearance'],['downloads','Downloads'],['security','Security'],['help','Help & Support'],['more','More (aapke extra items)'],['about','About']].map(([k,n])=>
+      ${[['profile','Profile card'],['appearance','Appearance'],['downloads','Downloads'],['security','Security'],['general','General (notification, data saver, feedback)'],['help','Help & Support'],['more','More (aapke extra items)'],['about','About']].map(([k,n])=>
         `<div class="bgrow" style="grid-template-columns:1fr 1fr 70px"><label class="chk" style="margin:0"><input type="checkbox" data-s="menu" data-p="window.sections.${k}.enabled" ${cfg.menu.window.sections[k].enabled?'checked':''}> ${n}</label>
          <input type="text" data-s="menu" data-p="window.sections.${k}.title" value="${esc(cfg.menu.window.sections[k].title||'')}">
          <input type="number" data-s="menu" data-p="window.sections.${k}.order" min="1" max="20" value="${cfg.menu.window.sections[k].order||1}"></div>`).join('')}
       <div class="sec">Andar ki rows (ON/OFF)</div>
-      ${[['language','Language'],['theme','Theme'],['fontSize','Font size'],['wifiOnly','Sirf Wi-Fi par download'],['deleteApk','Install ke baad APK delete'],['clearDownloads','Downloads clear'],['appLock','Fingerprint lock'],['checkUpdates','Check for updates'],['privacy','Privacy']].map(([k,n])=>cf(n,'menu','window.rows.'+k,'check')).join('')}`}
+      ${[['language','Language'],['theme','Theme'],['fontSize','Font size'],['wifiOnly','Sirf Wi-Fi par download'],['deleteApk','Install ke baad APK delete'],['clearDownloads','Downloads clear'],['appLock','Fingerprint lock'],['notifications','Notification settings'],['dataSaver','Data saver'],['feedback','Feedback bhejo'],['checkUpdates','Check for updates'],['privacy','Privacy']].map(([k,n])=>cf(n,'menu','window.rows.'+k,'check')).join('')}`}
       <div class="sec">Selected item</div><div id="mform"></div></div>
       <div class="phoneWrap"><div><div class="phone" id="mphone"></div><div class="note" style="text-align:center">Live preview (approx.)</div></div></div></div>`;
     bindCfg(C);
@@ -3210,6 +3224,25 @@ function renderCfg(){
     $('#madd').onclick=()=>{const it=mkItem({type:$('#mt').value,title:$('#mt').value==='divider'?'':'New '+$('#mt').value});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     $('#mpreadd').onclick=()=>{const i=$('#mpre').value;if(i==='')return;const it=mkItem({...PRESETS[i]});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     renderMenu();
+  }else if(tab==='feedback'){
+    C.innerHTML='<div class="panel"><h3>Users ka feedback</h3><div id="fblist" class="note">Load ho raha hai...</div></div>';
+    (async()=>{
+      try{
+        const sn=await fdb.ref('feedback').once('value');const v=sn.val()||{};
+        const arr=Object.entries(v).map(([id,o])=>({id,...o})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+        const L=$('#fblist');if(!L)return;
+        if(!arr.length){L.innerHTML='Abhi koi feedback nahi aaya.';return}
+        L.className='';
+        L.innerHTML=arr.map(o=>`<div class="bgrow" style="grid-template-columns:1fr auto;align-items:start">
+          <div><b>${esc(o.email||o.uid||'user')}</b> <span style="opacity:.6;font-size:12px">${o.createdAt?new Date(o.createdAt).toLocaleString():''}${o.versionName?' · v'+esc(o.versionName):''}${o.rating?' · '+'★'.repeat(Math.min(5,Number(o.rating)||0)):''}</span><br>
+          <span style="white-space:pre-wrap">${esc(o.message||'')}</span></div>
+          <button class="btn" data-fbdel="${esc(o.id)}">Delete</button></div>`).join('');
+        L.querySelectorAll('[data-fbdel]').forEach(b=>b.addEventListener('click',async()=>{
+          if(!confirm('Ye feedback delete karein?'))return;
+          try{await fdb.ref('feedback/'+b.dataset.fbdel).set(null);toast('Delete ho gaya');renderCfg()}
+          catch(e){toast(e.code==='PERMISSION_DENIED'?'Permission denied: Rules me feedback node jodo.':'Error: '+e.message,6000)}}));
+      }catch(e){const L=$('#fblist');if(L)L.textContent=(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message))?'Permission denied: Database Rules me "feedback" wala hissa jodo (neeche chat me diya hai).':'Error: '+e.message}
+    })();
   }else if(tab==='users'){
     const bans=cfg.bans||{};
     const U={};
