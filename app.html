@@ -835,6 +835,7 @@ body.reduced-motion * { animation-duration: 0.01ms !important; transition-durati
     <a class="tab" data-tab="menu" href="#/menu" role="tab">Settings Menu</a>
     <a class="tab" data-tab="pay" href="#/pay" role="tab">Payment / QR</a>
     <a class="tab" data-tab="update" href="#/update" role="tab">App Update</a>
+    <a class="tab" data-tab="users" href="#/users" role="tab">Users / Ban</a>
   </nav>
   <main id="view"></main>
 </div>
@@ -1378,7 +1379,7 @@ function beep() {
 }
 
 // ================= Router =================
-const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update"];
+const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update", "users"];
 let currentRoute = "";
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -2855,7 +2856,7 @@ console.log("HISSA 3 loaded OK — app ready");
 
 // ================= HISSA 4: App Control (Home, Theme, Login, Videos, Menus, Payment, Update) =================
 // Sab data home_config/* aur payment_config me jata hai. Login upar wala Google admin login hi hai.
-const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update"];
+const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update", "users"];
 const CFG = (function (outerToast) {
   const toast = (m, ms) => outerToast(m, "info", ms || 3200);
   const $ = (s) => document.querySelector(s);
@@ -2892,6 +2893,7 @@ async function load(){
     cfg={theme:merge(DEF.theme,v.theme),system:merge(DEF.system,v.system),login:merge(DEF.login,v.login),
          backgrounds:merge(DEF.backgrounds,v.backgrounds),
          menu:merge(DEF.menu,v.settings_menu?{presentation:v.settings_menu.presentation,title:v.settings_menu.title,showProfileHeader:v.settings_menu.showProfileHeader}:{})};
+    cfg.bans=(v.bans&&typeof v.bans==='object')?v.bans:{};
     const mi=v.settings_menu&&v.settings_menu.items;
     const toList=o=>Object.entries(o).map(([id,x])=>({id,...x})).sort((a,b)=>(a.position||0)-(b.position||0));
     lists.settings=mi?toList(mi).filter(x=>x.type!=='logout'):defaultMenu();
@@ -3059,7 +3061,7 @@ const OPT={
 const EMO={help:'❓',info:'ℹ️',star:'⭐',share:'🔗',settings:'⚙️',notifications:'🔔',language:'🌐',palette:'🎨',lock:'🔒',person:'👤',phone:'📞',mail:'✉️',chat:'💬',download:'⬇️',privacy:'🛡️',logout:'🚪',whatsapp:'💬',telegram:'✈️',youtube:'▶️',instagram:'📷',bug:'🐞',rate:'👍',admin:'🔐'};
 const DEF={
   theme:{defaultTheme:'dark',allowUserTheme:true,defaultLanguage:'en',allowUserLanguage:true,primaryColor:'#6C5CE7',secondaryColor:'#00CEC9',backgroundColor:'#0B0B1F',cardColor:'#181B2E',textColor:'#FFFFFF',cornerRadius:16,fontStyle:'default',buttonStyle:'3d',bottomBarStyle:'glass',bottomBarColor:'#000000'},
-  system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,updateUrl:''},
+  system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,minVersionMessage:'Please update the app to continue.',updateUrl:''},
   login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Sign in to continue',loginButtonText:'Sign in',googleButtonText:'Continue with Google',termsUrl:''},
   backgrounds:{enabled:true,scrimPercent:35,homeUrl:'',screens:{store:{enabled:true,file:'kishan.mp4',url:''},myapp:{enabled:true,file:'kishan1.mp4',url:''},orders:{enabled:true,file:'kishan2.mp4',url:''},help:{enabled:true,file:'kishan3.mp4',url:''}}},
   menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true},
@@ -3155,9 +3157,10 @@ function renderCfg(){
       <div class="sec">App control</div>
       ${cf('Maintenance mode (app band, sirf message dikhe)','system','maintenanceMode','check')}
       ${cf('Maintenance message','system','maintenanceMessage','text')}
-      <div class="row2">${cf('Minimum version code (isse purana app update maange)','system','minVersionCode','number',[0,100000])}${cf('Update / APK link','system','updateUrl','text')}</div>
+      <div class="row2">${cf('Kill switch: is se chhota version code band (0 = band nahi)','system','minVersionCode','number',[0,2000000000])}${cf('Update / APK link','system','updateUrl','text')}</div>
+      ${cf('Kill switch ka message (purane version walon ko dikhega)','system','minVersionMessage','text')}
       </div><div class="panel"><h3>Dhyan rakho</h3>
-      <div class="note" style="margin-top:0">Agar Email aur Google dono band kar diye to koi login nahi kar payega. Kam se kam ek ON rakho (ya Guest mode ON).<br><br>Maintenance mode ON karte hi sab users ko message dikhega, admin ko bhi, isliye test ke baad OFF karna mat bhoolna.</div></div></div>`;
+      <div class="note" style="margin-top:0">Agar Email aur Google dono band kar diye to koi login nahi kar payega. Kam se kam ek ON rakho (ya Guest mode ON).<br><br><b>Kill switch:</b> maan lo abhi ka version code 29961142 hai. Purane version band karne ke liye yaha 29961142 likho, to usse chhote versions khulenge hi nahi, bas "update karo" ka message aur link dikhega. Galat bada number mat daalna, nahi to sabka app band ho jayega.<br><br>Maintenance mode ON karte hi sab users ko message dikhega, admin ko bhi, isliye test ke baad OFF karna mat bhoolna.</div></div></div>`;
     bindCfg(C);
   }else if(tab==='bg'){
     const rows=[['store','Store'],['myapp','My App'],['orders','Orders'],['help','Help']].map(([k,n])=>
@@ -3188,6 +3191,45 @@ function renderCfg(){
     $('#madd').onclick=()=>{const it=mkItem({type:$('#mt').value,title:$('#mt').value==='divider'?'':'New '+$('#mt').value});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     $('#mpreadd').onclick=()=>{const i=$('#mpre').value;if(i==='')return;const it=mkItem({...PRESETS[i]});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     renderMenu();
+  }else if(tab==='users'){
+    const bans=cfg.bans||{};
+    const U={};
+    (state.ordersFlat||[]).forEach(o=>{if(!o.uid)return;const u=U[o.uid]||(U[o.uid]={uid:o.uid,email:'',n:0,pending:0,approved:0,rejected:0,spent:0});
+      if(o.email)u.email=o.email;u.n++;if(o.status==='pending')u.pending++;else if(o.status==='approved'){u.approved++;u.spent+=Number(o.amount)||0}else u.rejected++});
+    Object.keys(bans).forEach(uid=>{if(!U[uid])U[uid]={uid,email:'',n:0,pending:0,approved:0,rejected:0,spent:0}});
+    const q=(window.__usrQ||'').toLowerCase().trim();
+    const list=Object.values(U).filter(u=>!q||u.email.toLowerCase().includes(q)||u.uid.toLowerCase().includes(q))
+      .sort((a,b)=>(!!bans[b.uid]-!!bans[a.uid])||b.n-a.n);
+    const rows=list.map(u=>{const b=bans[u.uid];
+      return `<div class="bgrow" style="grid-template-columns:1fr auto;${b?'border-left:3px solid #ff5555;padding-left:8px':''}">
+        <div><b>${esc(u.email||'(email nahi mila)')}</b>${b?' <span style="color:#ff6b6b">BANNED</span>':''}<br>
+        <span style="opacity:.7;font-size:12px">${esc(u.uid)}<br>Orders ${u.n} · pending ${u.pending} · approved ${u.approved} · rejected ${u.rejected} · ₹${u.spent}${b&&b.reason?'<br>Wajah: '+esc(b.reason):''}</span></div>
+        <button class="btn" data-ban="${esc(u.uid)}" data-isban="${b?1:0}">${b?'Unban':'Ban karo'}</button></div>`}).join('')||'<div class="empty">Koi user nahi mila. Users tab me wahi log dikhte hain jinhone order kiya hai. Kisi aur ko ban karna ho to neeche UID daalo.</div>';
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Users aur Ban</h3>
+      <input type="text" id="usrq" placeholder="Email ya UID se dhundo" value="${esc(window.__usrQ||'')}">
+      <div style="margin-top:10px">${rows}</div></div>
+      <div class="panel"><h3>UID se ban karo</h3>
+      <label>User UID</label><input type="text" id="bauid" placeholder="Firebase UID">
+      <label>Wajah (optional)</label><input type="text" id="bareason" placeholder="Jaise: fake payment screenshot">
+      <button class="btn" id="bamanual" style="margin-top:10px">Ban karo</button>
+      <div class="note">Ban turant lagta hai (Save to App dabane ki zaroorat nahi). Banned user ko app kholte hi "Account blocked" dikhega. Unban se turant wapas chalu.<br><br>Ban ki list <code>home_config/bans/&lt;uid&gt;</code> me rehti hai. Isme sirf UID aur wajah hoti hai, email nahi.</div></div></div>`;
+    const setBan=async(uid,on,reason)=>{
+      try{
+        if(on)await fdb.ref('home_config/bans/'+uid).set({banned:true,reason:reason||'',at:firebase.database.ServerValue.TIMESTAMP});
+        else await fdb.ref('home_config/bans/'+uid).set(null);
+        if(on)cfg.bans[uid]={banned:true,reason:reason||''};else delete cfg.bans[uid];
+        toast(on?'Ban lag gaya':'Unban ho gaya');renderCfg();
+      }catch(e){toast(e.code==='PERMISSION_DENIED'?'Permission denied: Rules me home_config admin-write check karo.':'Error: '+e.message,6000)}
+    };
+    $('#usrq').addEventListener('input',e=>{window.__usrQ=e.target.value;const pos=e.target.selectionStart;renderCfg();const n=$('#usrq');n.focus();n.setSelectionRange(pos,pos)});
+    C.querySelectorAll('[data-ban]').forEach(b=>b.addEventListener('click',()=>{
+      const uid=b.dataset.ban;
+      if(b.dataset.isban==='1'){if(confirm('Unban karein?'))setBan(uid,false)}
+      else{const r=prompt('Ban ki wajah (optional):','');if(r!==null)setBan(uid,true,(r||'').trim().slice(0,120))}}));
+    $('#bamanual').addEventListener('click',()=>{
+      const uid=($('#bauid').value||'').trim();
+      if(!/^[A-Za-z0-9_-]{10,64}$/.test(uid)){toast('UID sahi nahi lag raha');return}
+      setBan(uid,true,($('#bareason').value||'').trim().slice(0,120))});
   }else if(tab==='update'){
     C.innerHTML=`<div class="g2"><div class="panel"><h3>App update</h3>
       ${cf('Update system ON','update','enabled','check')}
