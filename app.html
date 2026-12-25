@@ -3063,7 +3063,7 @@ const DEF={
   theme:{defaultTheme:'dark',allowUserTheme:true,defaultLanguage:'en',allowUserLanguage:true,primaryColor:'#6C5CE7',secondaryColor:'#00CEC9',backgroundColor:'#0B0B1F',cardColor:'#181B2E',textColor:'#FFFFFF',cornerRadius:16,fontStyle:'default',buttonStyle:'3d',bottomBarStyle:'glass',bottomBarColor:'#000000'},
   system:{maintenanceMode:false,maintenanceMessage:'The app is under maintenance. Please try again later.',minVersionCode:0,minVersionMessage:'Please update the app to continue.',updateUrl:''},
   login:{emailPassword:true,google:true,allowSignup:true,guestMode:false,welcomeTitle:'Welcome',welcomeSubtitle:'Sign in to continue',loginButtonText:'Sign in',googleButtonText:'Continue with Google',termsUrl:''},
-  backgrounds:{enabled:true,scrimPercent:35,homeUrl:'',screens:{store:{enabled:true,file:'kishan.mp4',url:''},myapp:{enabled:true,file:'kishan1.mp4',url:''},orders:{enabled:true,file:'kishan2.mp4',url:''},help:{enabled:true,file:'kishan3.mp4',url:''}}},
+  backgrounds:{enabled:true,scrimPercent:35,homeEnabled:true,homeUrl:'',screens:{store:{enabled:true,file:'kishan.mp4',url:''},myapp:{enabled:true,file:'kishan1.mp4',url:''},orders:{enabled:true,file:'kishan2.mp4',url:''},help:{enabled:true,file:'kishan3.mp4',url:''}}},
   menu:{presentation:'sidedrawer',title:'Settings',showProfileHeader:true},
   helpMenu:{title:'Help & Support'},
   payment:{enabled:true,upiId:UPI_ID,payeeName:STORE_NAME,mode:'generate',qrImageData:'',instructions:'Pay using UPI, then enter the UTR number and upload a screenshot.',requireScreenshot:true,upiButton:true},
@@ -3167,11 +3167,14 @@ function renderCfg(){
       `<div class="bgrow"><b>${n}</b><label class="chk" style="margin:0"><input type="checkbox" data-s="backgrounds" data-p="screens.${k}.enabled" ${cfg.backgrounds.screens[k].enabled?'checked':''}> ON</label>
        <select data-s="backgrounds" data-p="screens.${k}.file">${OPT.vids.map(o=>`<option ${o==cfg.backgrounds.screens[k].file?'selected':''}>${o}</option>`).join('')}</select>
        <input type="text" style="grid-column:1/-1" placeholder="Video link (https://...mp4), khali = upar wali app-ke-andar wali video" data-s="backgrounds" data-p="screens.${k}.url" value="${esc(cfg.backgrounds.screens[k].url||'')}"></div>`).join('');
-    C.innerHTML=`<div class="g2"><div class="panel"><h3>Video backgrounds (Home ke alawa)</h3>
+    C.innerHTML=`<div class="g2"><div class="panel"><h3>Home page ki video</h3>
+      ${cf('Home page par video chalao (OFF = bina video)','backgrounds','homeEnabled','check')}
+      ${cf('Home video ka link (https://...mp4). Khali = app ki apni video','backgrounds','homeUrl','text')}
+      <div class="note" style="margin-top:6px">Link daalne par app khulte hi nayi Home video chalayegi. Link na chale to app ki apni <b>home_bg.mp4</b> chalegi. Video chhoti rakho (720p, 10 se 20 sec, 3 se 6 MB).</div>
+      <h3 style="margin-top:22px">Baaki pages ki video (Store, My App, Orders, Help)</h3>
       ${cf('Video backgrounds ON','backgrounds','enabled','check')}
       ${cf('Andhera / dim (0 se 80 %)','backgrounds','scrimPercent','number',[0,80])}
       <div class="sec">Kaunsa page, kaunsi video</div>${rows}
-      <div class="sec">Home page ki video (link)</div>${cf('Home video link (https://...mp4), khali = app ki apni home_bg.mp4','backgrounds','homeUrl','text')}
       </div><div class="panel"><h3>Video files kaha rakhni hain</h3>
       <div class="note" style="margin-top:0">Videos app project ke <b>assets</b> folder me honi chahiye (<code>app/src/main/assets/</code>), naam bilkul: <b>kishan.mp4, kishan1.mp4, kishan2.mp4, kishan3.mp4</b>.<br><br>Chhota rakho: 720p, 10 se 20 second, bina awaaz, har ek 3 se 6 MB, warna APK bahut bhaari ho jayegi.<br><br><b>Link se video badalna (APK edit nahi):</b> video GitHub release ya kisi https hosting par daalo, uska direct .mp4 link upar paste karo, Save karo. App agli baar khulte hi nayi video chalayegi. Link khali ho ya na chale to app apni andar wali video chalayegi.<br>Naya naam rakho (jaise kishan_v2.mp4), warna app purani cached video dikha sakti hai.</div></div></div>`;
     bindCfg(C);
