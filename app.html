@@ -835,6 +835,7 @@ body.reduced-motion * { animation-duration: 0.01ms !important; transition-durati
     <a class="tab" data-tab="menu" href="#/menu" role="tab">Settings Menu</a>
     <a class="tab" data-tab="pay" href="#/pay" role="tab">Payment / QR</a>
     <a class="tab" data-tab="update" href="#/update" role="tab">App Update</a>
+    <a class="tab" data-tab="allusers" href="#/allusers" role="tab">All Users</a>
     <a class="tab" data-tab="users" href="#/users" role="tab">Users / Ban</a>
     <a class="tab" data-tab="feedback" href="#/feedback" role="tab">Feedback</a>
   </nav>
@@ -1380,7 +1381,7 @@ function beep() {
 }
 
 // ================= Router =================
-const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update", "users", "feedback"];
+const ROUTES = ["orders", "apps", "new", "customers", "sales", "io", "home", "theme", "login", "bg", "menu", "pay", "update", "allusers", "users", "feedback"];
 let currentRoute = "";
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -2857,7 +2858,7 @@ console.log("HISSA 3 loaded OK — app ready");
 
 // ================= HISSA 4: App Control (Home, Theme, Login, Videos, Menus, Payment, Update) =================
 // Sab data home_config/* aur payment_config me jata hai. Login upar wala Google admin login hi hai.
-const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update", "users", "feedback"];
+const CFG_ROUTES = ["home", "theme", "login", "bg", "menu", "pay", "update", "allusers", "users", "feedback"];
 const CFG = (function (outerToast) {
   const toast = (m, ms) => outerToast(m, "info", ms || 3200);
   const $ = (s) => document.querySelector(s);
@@ -3224,6 +3225,72 @@ function renderCfg(){
     $('#madd').onclick=()=>{const it=mkItem({type:$('#mt').value,title:$('#mt').value==='divider'?'':'New '+$('#mt').value});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     $('#mpreadd').onclick=()=>{const i=$('#mpre').value;if(i==='')return;const it=mkItem({...PRESETS[i]});mitems.push(it);msel=it.id;setDirty(true);renderMenu()};
     renderMenu();
+  }else if(tab==='allusers'){
+    C.innerHTML=`<div class="panel"><h3>All Users</h3><div id="auStats" class="g3" style="margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><input type="text" id="auq" placeholder="Naam, email ya UID se dhundo" style="flex:1" value="${esc(window.__auQ||'')}"><button class="btn ghost" id="aureload" style="flex:0 0 90px">Reload</button></div>
+      <div id="aulist" class="note">Load ho raha hai...</div>
+      <div class="note">Yaha wahi users dikhte hain jinhone naya app kholkar login kiya hai. Purane app wale users tab dikhenge jab wo update karke app kholenge. Kisi bhi user par tap karo to uski detail window khulti hai.</div></div>`;
+    const fmt=t=>t?new Date(Number(t)).toLocaleString():'-';
+    const rel=t=>{if(!t)return '-';const d=Date.now()-Number(t);if(d<6e4)return 'abhi';if(d<36e5)return Math.floor(d/6e4)+' min pehle';if(d<864e5)return Math.floor(d/36e5)+' ghante pehle';return Math.floor(d/864e5)+' din pehle'};
+    const avatar=(u,sz)=>{const src=u.photoBase64?('data:image/jpeg;base64,'+u.photoBase64):(u.photoUrl||'');
+      const nm=(u.displayName||u.authName||u.email||'?').trim();
+      return src?`<img src="${esc(src)}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:none">`:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:var(--ac);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;font-size:${Math.round(sz/2.2)}px">${esc(nm[0]||'?').toUpperCase()}</div>`};
+    const ordStats=uid=>{const r={n:0,approved:0,pending:0,rejected:0,spent:0};(state.ordersFlat||[]).forEach(o=>{if(o.uid!==uid)return;r.n++;if(o.status==='approved'){r.approved++;r.spent+=Number(o.amount)||0}else if(o.status==='pending')r.pending++;else r.rejected++});return r};
+    const draw=()=>{
+      const D=window.__auData||{};const bans=cfg.bans||{};
+      const all={};Object.entries(D).forEach(([uid,u])=>{if(u&&typeof u==='object')all[uid]={uid,...u}});
+      (state.ordersFlat||[]).forEach(o=>{if(o.uid&&!all[o.uid])all[o.uid]={uid:o.uid,email:o.email||''}});
+      const arr=Object.values(all);
+      const startDay=new Date();startDay.setHours(0,0,0,0);
+      let dl=0;const perApp={};
+      arr.forEach(u=>{if(u.downloads&&typeof u.downloads==='object')Object.entries(u.downloads).forEach(([id,d])=>{dl++;const n=(d&&d.name)||id;perApp[n]=(perApp[n]||0)+1})});
+      const act7=arr.filter(u=>u.lastSeen&&Date.now()-u.lastSeen<7*864e5).length;
+      const newToday=arr.filter(u=>u.createdAt&&u.createdAt>=startDay.getTime()).length;
+      const top=Object.entries(perApp).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const SC=(t,v)=>`<div class="panel" style="text-align:center"><div style="font-size:24px;font-weight:800">${v}</div><div class="note" style="margin:0">${t}</div></div>`;
+      $('#auStats').innerHTML=SC('Total users',arr.length)+SC('Aaj naye',newToday)+SC('7 din me active',act7)+SC('Total downloads',dl)+
+        (top.length?`<div class="panel" style="grid-column:1/-1"><b>App-wise downloads</b><br>${top.map(([n,c])=>esc(n)+': <b>'+c+'</b>').join(' &nbsp;·&nbsp; ')}</div>`:'');
+      const q=(window.__auQ||'').toLowerCase().trim();
+      const list=arr.filter(u=>!q||[u.displayName,u.authName,u.email,u.uid].some(x=>String(x||'').toLowerCase().includes(q)))
+        .sort((a,b)=>(b.lastSeen||b.createdAt||0)-(a.lastSeen||a.createdAt||0));
+      const L=$('#aulist');if(!L)return;L.className='';
+      L.innerHTML=list.length?list.map(u=>`<div class="bgrow" data-uid="${esc(u.uid)}" style="grid-template-columns:auto 1fr auto;cursor:pointer;${bans[u.uid]?'border-left:3px solid #ff5555;padding-left:8px':''}">
+        ${avatar(u,40)}<div style="min-width:0"><b>${esc(u.displayName||u.authName||'(naam nahi)')}</b>${bans[u.uid]?' <span style="color:#ff6b6b">BANNED</span>':''}<br><span style="opacity:.7;font-size:12px;overflow-wrap:anywhere">${esc(u.email||'')}</span></div>
+        <span style="opacity:.6;font-size:12px;text-align:right">${rel(u.lastSeen)}</span></div>`).join(''):'<div class="empty">Koi user nahi mila.</div>';
+      L.querySelectorAll('[data-uid]').forEach(r=>r.addEventListener('click',()=>openUser(all[r.dataset.uid])));
+    };
+    const openUser=u=>{
+      if(!u)return;const bans=cfg.bans||{};const b=bans[u.uid];const o=ordStats(u.uid);
+      const dls=u.downloads&&typeof u.downloads==='object'?Object.entries(u.downloads).map(([id,d])=>({id,...d})).sort((a,b)=>(b.at||0)-(a.at||0)):[];
+      const row=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)"><span style="opacity:.65">${k}</span><span style="text-align:right;overflow-wrap:anywhere">${v}</span></div>`;
+      const ov=document.createElement('div');
+      ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+      ov.innerHTML=`<div style="background:var(--surface-solid,#111);color:var(--text,#fff);border:1px solid var(--line,#333);border-radius:14px;max-width:420px;width:100%;max-height:88vh;overflow:auto;padding:16px">
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${avatar(u,64)}<div style="min-width:0"><div style="font-size:18px;font-weight:800">${esc(u.displayName||u.authName||'(naam nahi)')}</div><div style="opacity:.7;overflow-wrap:anywhere">${esc(u.email||'')}</div>${b?'<div style="color:#ff6b6b;font-weight:700">BANNED</div>':''}</div></div>
+        ${row('UID',`<span id="auuid">${esc(u.uid)}</span>`)}${row('Login tareeka',esc(u.loginMethod||'-'))}${row('Join hua',fmt(u.createdAt))}${row('Aakhri baar active',fmt(u.lastSeen)+' ('+rel(u.lastSeen)+')')}
+        ${row('App version',esc((u.versionName||'-')+(u.versionCode?' ('+u.versionCode+')':'')))}${row('Phone',esc((u.device||'-')+(u.androidVersion?' · Android '+u.androidVersion:'')))}${row('Language',esc(u.language||'-'))}
+        ${row('Orders',o.n+' (approved '+o.approved+', pending '+o.pending+', rejected '+o.rejected+')')}${row('Total kharch','&#8377;'+o.spent)}${b&&b.reason?row('Ban ki wajah',esc(b.reason)):''}
+        <div style="margin-top:10px"><b>Downloads (${dls.length})</b>${dls.length?dls.map(d=>`<div style="font-size:13px;opacity:.85;padding:3px 0">${esc(d.name||d.id)}${d.versionName?' v'+esc(d.versionName):''} <span style="opacity:.6">· ${fmt(d.at)}</span></div>`).join(''):'<div style="opacity:.6;font-size:13px">Abhi koi download nahi.</div>'}</div>
+        <div style="display:flex;gap:8px;margin-top:14px"><button class="btn ghost" id="aucopy" style="flex:1">UID copy</button><button class="btn" id="auban" style="flex:1">${b?'Unban':'Ban karo'}</button><button class="btn ghost" id="auclose" style="flex:1">Band</button></div></div>`;
+      (C.closest('.cx')||document.body).appendChild(ov);
+      const close=()=>ov.remove();
+      ov.addEventListener('click',e=>{if(e.target===ov)close()});
+      ov.querySelector('#auclose').onclick=close;
+      ov.querySelector('#aucopy').onclick=()=>{try{navigator.clipboard.writeText(u.uid);toast('UID copy ho gaya')}catch(e){toast(u.uid,6000)}};
+      ov.querySelector('#auban').onclick=async()=>{
+        try{
+          if(b){if(!confirm('Unban karein?'))return;await fdb.ref('home_config/bans/'+u.uid).set(null);delete cfg.bans[u.uid];toast('Unban ho gaya')}
+          else{const r=prompt('Ban ki wajah (optional):','');if(r===null)return;await fdb.ref('home_config/bans/'+u.uid).set({banned:true,reason:(r||'').trim().slice(0,120),at:firebase.database.ServerValue.TIMESTAMP});cfg.bans[u.uid]={banned:true,reason:(r||'').trim().slice(0,120)};toast('Ban lag gaya')}
+          close();draw();
+        }catch(e){toast(e.code==='PERMISSION_DENIED'?'Permission denied: Rules check karo.':'Error: '+e.message,6000)}};
+    };
+    const load=async()=>{
+      try{const sn=await fdb.ref('users').once('value');window.__auData=sn.val()||{};draw()}
+      catch(e){const L=$('#aulist');if(L)L.textContent=(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message))?'Permission denied: Rules ke "users" me admin ka ".read" jodo (chat me diya hai).':'Error: '+e.message}
+    };
+    $('#auq').addEventListener('input',e=>{window.__auQ=e.target.value;draw()});
+    $('#aureload').onclick=()=>{$('#aulist').textContent='Load ho raha hai...';load()};
+    load();
   }else if(tab==='feedback'){
     C.innerHTML='<div class="panel"><h3>Users ka feedback</h3><div id="fblist" class="note">Load ho raha hai...</div></div>';
     (async()=>{
